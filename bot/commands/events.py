@@ -9,13 +9,13 @@ from bot.views import ReadActionView
 from config.settings import COVER_SAVE_DIR as _COVER_DIRS
 from discord import app_commands
 from discord.ext import commands
-from utils.comic_parser import ComicType, ComicParser, JmComicParser, NhentaiComicParser
+from utils.comic_parser import ComicType, ComicParser, JmComicParser, NhentaiComicParser, WnacgComicParser
 from utils.code_parser import CodeParser
 from utils.logger import LogLevel
 
 _COMIC_CODE_PATTERNS = [
     re.compile(r'^N?[\d]+$'),     # Nhentai: 123456 or N123456
-    re.compile(r'^W[\d]+$'),      # WNACG: W123456
+    re.compile(r'^WN?[\d]+$'),    # WNACG: W123456 or WN123456
     re.compile(r'^JM?[\d]+$'),    # JM: J123456 or JM123456
 ]
 
@@ -323,7 +323,8 @@ class EventsCog(commands.Cog):
                 parser = JmComicParser()
                 code = re.sub(r'^[jJ][mM]?', '', code)
             case ComicType.WNACG:
-                return (False, f'`{code}` ({comic_type.name}) is not supported yet.', None)
+                parser = WnacgComicParser()
+                code = re.sub(r'^[wW][nN]?', '', code)
             case _:
                 logger.print(f'Unsupported comic type for code "{code}"', LogLevel.WARN)
                 return (False, f'Unsupported comic code "{code}"', None)

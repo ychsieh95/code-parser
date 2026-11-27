@@ -30,7 +30,7 @@ class ComicParser:
     def get_comic_type(self, code: str) -> ComicType:
         if re.match(r'^[nN]?[\d]+$', code):
             return ComicType.NHENTAI
-        if re.match(r'^[wW][\d]+$', code):
+        if re.match(r'^[wW][nN]?[\d]+$', code):
             return ComicType.WNACG
         if re.match(r'^[jJ][mM]?[\d]+$', code):
             return ComicType.JM
@@ -113,14 +113,69 @@ class NhentaiComicParser(ComicParser):
 
 
 class WnacgComicParser(ComicParser):
+    """wnacg.com (紳士漫畫). The album page carries the title in <h2> and the cover
+    thumbnail in div.uwthumb; the cover is usually WebP, so it is re-encoded with Pillow."""
+
+    def __init__(self):
+        super().__init__()
+        self.url_prefix = 'https://www.wnacg.com/photos-index-aid-'
+
     def get_comic_url(self, code: str) -> str:
-        raise NotImplementedError
+        return f'{self.url_prefix}{code}.html'
+
+    def _get_soup(self, code: str) -> BeautifulSoup | None:
+        try:
+            content = self.scraper.get(self.get_comic_url(code), proxies=self.proxy, timeout=10)
+            content.raise_for_status()
+        except Exception:
+            return None
+        soup = BeautifulSoup(content.text, 'html.parser')
+        # A nonexistent album still returns 200, but without the album body.
+        return soup if soup.select_one('#bodywrap h2') else None
+
+    @staticmethod
+    def _parse_title(soup: BeautifulSoup) -> str | None:
+        h2 = soup.select_one('#bodywrap h2')
+        return h2.get_text(strip=True) if h2 else None
+
+    @staticmethod
+    def _parse_cover_url(soup: BeautifulSoup) -> str | None:
+        img = soup.select_one('.uwthumb img')
+        src = img.get('src') if img else None
+        if not src:
+            return None
+        # The site emits protocol-relative URLs, sometimes with extra slashes ("////t4...").
+        return 'https://' + src.lstrip('/') if src.startswith('/') else src
+
     def get_title(self, code: str) -> tuple[bool, str | None]:
-        raise NotImplementedError
+        soup = self._get_soup(code)
+        return (True, self._parse_title(soup)) if soup else (False, None)
+
     def download_cover(self, code: str, cover_save_path: str) -> bool:
-        raise NotImplementedError
+        soup = self._get_soup(code)
+        return self._download_cover(code, soup, cover_save_path) if soup else False
+
     def fetch_and_save(self, code: str, cover_save_path: str) -> tuple[bool, str | None, bool]:
-        raise NotImplementedError
+        """Fetch title and cover in a single page request."""
+        soup = self._get_soup(code)
+        if not soup:
+            return False, None, False
+        return True, self._parse_title(soup), self._download_cover(code, soup, cover_save_path)
+
+    def _download_cover(self, code: str, soup: BeautifulSoup, cover_save_path: str) -> bool:
+        cover_url = self._parse_cover_url(soup)
+        if not cover_url:
+            return False
+        try:
+            cover = self.scraper.get(
+                cover_url, proxies=self.proxy, timeout=10,
+                headers={'Referer': self.get_comic_url(code)},
+            )
+            cover.raise_for_status()
+            Image.open(BytesIO(cover.content)).convert('RGB').save(cover_save_path, 'JPEG')
+            return True
+        except Exception:
+            return False
 
 
 class JmComicParser(ComicParser):

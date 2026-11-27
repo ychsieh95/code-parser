@@ -140,7 +140,7 @@ persistent view on startup — so it keeps working, with progress intact, even a
 |---|---|
 | Video | `ABC-123`, `ABCD-1234`, `FC2-PPV-123456` |
 | Comic (nhentai) | `123456`, `n123456` |
-| Comic (wnacg) | `w123456` *(not yet supported)* |
+| Comic (wnacg) | `w123456`, `wn123456` |
 | Comic (JM) | `jm123456`, `j123456` |
 
 JM (18comic.vip) deliberately scrambles its page images into shuffled horizontal strips
