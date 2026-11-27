@@ -41,6 +41,9 @@ class NhentaiComicParser(ComicParser):
     def __init__(self):
         super().__init__()
         self.url_prefix = 'https://nhentai.net/g'
+        # The age gate ("enter your date of birth") is purely client-side: submitting
+        # any 18+ birthday just sets this cookie, so set it directly to bypass the gate.
+        self.scraper.cookies.set('age_verified', '1', domain='nhentai.net')
 
     def get_comic_url(self, code: str) -> str:
         return f'{self.url_prefix}/{code}'
