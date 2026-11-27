@@ -15,6 +15,13 @@ class GeneralCog(commands.Cog):
         embed.add_field(
             name='Latest',
             value=(
+                '• Added wnacg comic support: `w123456` or `wn123456` now fetches the title and cover'
+            ),
+            inline=False
+        )
+        embed.add_field(
+            name='Previous',
+            value=(
                 '• Refactored into modular Cog structure\n'
                 '• Replaced JSON storage with SQLite (persistent + concurrent-safe)\n'
                 '• Added `/guild_status` for server-wide channel overview\n'
@@ -25,7 +32,7 @@ class GeneralCog(commands.Cog):
             inline=False
         )
         embed.add_field(
-            name='Previous',
+            name='Earlier',
             value=(
                 '• Added `/updatelog` command\n'
                 '• Moved banner and icon assets to `assets/images/`\n'
